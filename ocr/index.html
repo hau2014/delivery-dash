@@ -1,0 +1,23 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>截图提取文字</title>
+<style>body{font-family:system-ui,"PingFang SC","Microsoft YaHei",sans-serif;max-width:760px;margin:0 auto;padding:20px;background:#fff8ec;color:#222}h1{font-size:26px}.box{border:2px dashed #e8a33d;border-radius:16px;padding:24px;text-align:center;background:#fff;cursor:pointer}img{max-width:100%;border-radius:12px;margin-top:12px}textarea{width:100%;height:220px;font-size:16px;padding:12px;border-radius:12px;border:1px solid #ddd;box-sizing:border-box}button{background:#ff7a1a;color:#fff;border:0;padding:12px 22px;border-radius:999px;font-size:16px;margin:8px 6px 8px 0}select{padding:10px;border-radius:10px}#status{color:#888}</style></head>
+<body><h1>📷 截图提取文字</h1><p>上传或粘贴截图，浏览器本地识别中英文，不上传服务器。</p>
+<label>语言 <select id="lang"><option value="chi_sim+eng">中文+英文</option><option value="chi_sim">中文</option><option value="eng">英文</option></select></label>
+<div class="box" id="drop">点这里选图片，或把图片拖进来，或直接 Ctrl+V 粘贴<input type="file" id="file" accept="image/*" hidden></div>
+<img id="preview" hidden><p id="status"></p>
+<textarea id="out" placeholder="提取的文字会出现在这里"></textarea><br>
+<button id="copy">复制文字</button><button id="clear">清空</button>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script>
+const file=document.getElementById('file'),drop=document.getElementById('drop'),out=document.getElementById('out'),status=document.getElementById('status'),preview=document.getElementById('preview');
+drop.onclick=()=>file.click();
+file.onchange=()=>file.files[0]&&run(file.files[0]);
+drop.ondragover=e=>e.preventDefault();
+drop.ondrop=e=>{e.preventDefault();const f=e.dataTransfer.files[0];f&&run(f)};
+document.onpaste=e=>{const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));f&&run(f)};
+async function run(f){preview.src=URL.createObjectURL(f);preview.hidden=false;status.textContent='识别中，第一次要下载语言包，请等一下…';out.value='';
+ try{const r=await Tesseract.recognize(f,document.getElementById('lang').value,{logger:m=>{if(m.status==='recognizing text')status.textContent='识别中 '+Math.round(m.progress*100)+'%'}});
+ out.value=r.data.text.trim();status.textContent=out.value?'完成 ✅':'没识别到文字，换张清晰点的图试试';}
+ catch(e){status.textContent='识别失败：'+e.message}}
+document.getElementById('copy').onclick=async()=>{await navigator.clipboard.writeText(out.value);status.textContent='已复制 ✅'};
+document.getElementById('clear').onclick=()=>{out.value='';preview.hidden=true;status.textContent=''};
+</script></body></html>
